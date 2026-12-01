@@ -71,9 +71,10 @@ macro_rules! impl_validate {
 /// imports, transitively. Each entry is a `FileDescriptorSet`, as taken by
 /// `tonic_reflection::server::Builder::register_encoded_file_descriptor_set`.
 ///
-/// The sets also define the other services in those packages, so a server that registers
-/// them should name the services it serves with `Builder::with_service_name`, or reflection
-/// lists the others too.
+/// The sets also define the other services in those packages. `Builder::with_service_name`
+/// only keeps them out of the service list: reflection still describes them to a client that
+/// names them. A server that must not expose them decodes each set, drops them from its files'
+/// `service` lists, and registers the re-encoded set instead.
 pub trait ReflectionFiles {
     const FILE_DESCRIPTOR_SETS: &'static [&'static [u8]];
 }

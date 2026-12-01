@@ -22,6 +22,14 @@ just rust
 
 Needs podman or docker: the `fn pair()` accessors and the `ReflectionFiles` impls in `bolt_ext.rs` come from `plugins/bolt-proto-extensions`, which buf runs from `ghcr.io/phi-labs-ltd/bolt-proto-extensions:latest` (`scripts/bolt-proto-extensions`).
 
+That image only changes on a release, so to try a change to the plugin, build it locally and point
+the script at it, as CI does. The script prefers podman, so run it with the tool that built the image:
+
+```sh
+docker build -t bolt-proto-extensions:dev plugins/bolt-proto-extensions
+BOLT_PROTO_EXTENSIONS_RUNTIME=docker BOLT_PROTO_EXTENSIONS_IMAGE=bolt-proto-extensions:dev just rust
+```
+
 This produces two crates in the `rust/` workspace, ready to publish to kellnr:
 
 - `rust/bolt` is `bolt-proto`, generated from `bolt/`.
@@ -42,8 +50,10 @@ For each crate:
   `bolt_proto::ReflectionFiles`: the encoded descriptor sets a gRPC reflection service needs to
   resolve that service, i.e. its package and every package and `google.protobuf` file it imports,
   transitively. Register each with tonic-reflection's `register_encoded_file_descriptor_set` so
-  clients like grpcurl can resolve the service, and name the served services with
-  `with_service_name`: the sets also define the other services in those packages.
+  clients like grpcurl can resolve the service. The sets also define the other services in those
+  packages. Naming the served services with `with_service_name` keeps the others out of the
+  service list, but reflection still describes them to a client that names them, so a server
+  that must not expose them removes them from the sets before registering.
 - `bolt-proto` implements `From` in both directions between numeric v3's `UInt128` and `u128`, and,
   behind the opt-in `num` feature, between `UInt256` and ruint's `U256`, which is also alloy's.
 
