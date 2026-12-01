@@ -30,12 +30,16 @@ message SwapRequest {
 
 // SwapResponse: Response to the SwapRequest.
 message SwapResponse {
-  // output: The asset and amount received, after fees.
+  // output: The asset and amount received after all fees. Received by the caller, i.e. the signer of private_key.
   bolt.assets.v2.Balance output = 1;
-  // spot_price: The oracle spot price at the time of the swap.
+  // spot_price: The oracle spot price at the time of the swap, in quote tokens per base token, whatever the direction.
   bolt.common.numeric.v3.Fraction256 spot_price = 2;
-  // fee: The fee charged for the swap, protocol and LP fees included.
-  bolt.assets.v2.Balance fee = 3;
-  // trade_id: The id of the trade (e.g. the tx hash).
-  string trade_id = 4;
+  // tx_id: The id of the swap transaction on chain (tx hash on EVM, tx digest on Sui).
+  string tx_id = 3;
+  // lp_fee: The fee paid to the liquidity providers.
+  bolt.assets.v2.Balance lp_fee = 4;
+  // protocol_fee: The fee paid to the protocol.
+  bolt.assets.v2.Balance protocol_fee = 5;
+  // dynamic_fee: The dynamic fee charged for the swap.
+  bolt.assets.v2.Balance dynamic_fee = 6;
 }
