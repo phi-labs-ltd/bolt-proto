@@ -38,7 +38,7 @@ type reflectionFiles struct {
 func renderReflection(files *protoregistry.Files, targets []protoreflect.FileDescriptor) (string, error) {
 	var code strings.Builder
 	resolved := map[protoreflect.FullName]reflectionFiles{}
-	wellKnownFiles := map[string]bool{}
+	embeddedWellKnown := map[string]bool{}
 	var servers []string
 	for _, file := range targets {
 		services := file.Services()
@@ -54,7 +54,7 @@ func renderReflection(files *protoregistry.Files, targets []protoreflect.FileDes
 			resolved[file.Package()] = needed
 		}
 		for _, path := range needed.wellKnownFiles {
-			wellKnownFiles[path] = true
+			embeddedWellKnown[path] = true
 		}
 		for i := range services.Len() {
 			server := serverPath(services.Get(i))
@@ -69,7 +69,7 @@ func renderReflection(files *protoregistry.Files, targets []protoreflect.FileDes
 		}
 		code.WriteString("}\n")
 	}
-	for _, path := range slices.Sorted(maps.Keys(wellKnownFiles)) {
+	for _, path := range slices.Sorted(maps.Keys(embeddedWellKnown)) {
 		wellKnown, err := renderWellKnownFile(path)
 		if err != nil {
 			return "", fmt.Errorf("%s: %w", path, err)
@@ -82,18 +82,18 @@ func renderReflection(files *protoregistry.Files, targets []protoreflect.FileDes
 // resolveReflectionFiles works per package, not per file: a package's FILE_DESCRIPTOR_SET
 // holds all of its files, so every import of every one of them has to be served too.
 func resolveReflectionFiles(files *protoregistry.Files, root protoreflect.FullName) (reflectionFiles, error) {
-	packages := map[protoreflect.FullName]bool{root: true}
-	wellKnownFiles := map[string]bool{}
+	packages := map[protoreflect.FullName]bool{}
+	wellKnownPaths := map[string]bool{}
 	var visitWellKnown func(path string) error
 	visitWellKnown = func(path string) error {
-		if wellKnownFiles[path] {
+		if wellKnownPaths[path] {
 			return nil
 		}
 		file, err := protoregistry.GlobalFiles.FindFileByPath(path)
 		if err != nil {
 			return fmt.Errorf("%s is not linked into bolt-proto-extensions: %w", path, err)
 		}
-		wellKnownFiles[path] = true
+		wellKnownPaths[path] = true
 		imports := file.Imports()
 		for i := range imports.Len() {
 			if err := visitWellKnown(imports.Get(i).Path()); err != nil {
@@ -102,30 +102,26 @@ func resolveReflectionFiles(files *protoregistry.Files, root protoreflect.FullNa
 		}
 		return nil
 	}
-
-	var err error
-	pending := []protoreflect.FullName{root}
-	for len(pending) > 0 && err == nil {
-		pkg := pending[len(pending)-1]
-		pending = pending[:len(pending)-1]
-		files.RangeFilesByPackage(pkg, func(file protoreflect.FileDescriptor) bool {
-			imports := file.Imports()
-			for i := range imports.Len() {
-				imported := imports.Get(i).FileDescriptor
-				switch {
-				case imported.Package() == wellKnownTypesPackage:
-					if err = visitWellKnown(imported.Path()); err != nil {
-						return false
-					}
-				case !packages[imported.Package()]:
-					packages[imported.Package()] = true
-					pending = append(pending, imported.Package())
-				}
+	var visitPackage func(pkg protoreflect.FullName) error
+	visitPackage = func(pkg protoreflect.FullName) error {
+		if packages[pkg] {
+			return nil
+		}
+		packages[pkg] = true
+		for _, imported := range packageImports(files, pkg) {
+			var err error
+			if imported.Package() == wellKnownTypesPackage {
+				err = visitWellKnown(imported.Path())
+			} else {
+				err = visitPackage(imported.Package())
 			}
-			return true
-		})
+			if err != nil {
+				return err
+			}
+		}
+		return nil
 	}
-	if err != nil {
+	if err := visitPackage(root); err != nil {
 		return reflectionFiles{}, err
 	}
 
@@ -134,8 +130,20 @@ func resolveReflectionFiles(files *protoregistry.Files, root protoreflect.FullNa
 	})
 	return reflectionFiles{
 		packages:       append([]protoreflect.FullName{root}, others...),
-		wellKnownFiles: slices.Sorted(maps.Keys(wellKnownFiles)),
+		wellKnownFiles: slices.Sorted(maps.Keys(wellKnownPaths)),
 	}, nil
+}
+
+func packageImports(files *protoregistry.Files, pkg protoreflect.FullName) []protoreflect.FileDescriptor {
+	var imported []protoreflect.FileDescriptor
+	files.RangeFilesByPackage(pkg, func(file protoreflect.FileDescriptor) bool {
+		imports := file.Imports()
+		for i := range imports.Len() {
+			imported = append(imported, imports.Get(i).FileDescriptor)
+		}
+		return true
+	})
+	return imported
 }
 
 func serverPath(service protoreflect.ServiceDescriptor) string {
@@ -162,9 +170,7 @@ func renderWellKnownFile(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	descriptor := protodesc.ToFileDescriptorProto(file)
-	descriptor.SourceCodeInfo = nil
-	set := &descriptorpb.FileDescriptorSet{File: []*descriptorpb.FileDescriptorProto{descriptor}}
+	set := &descriptorpb.FileDescriptorSet{File: []*descriptorpb.FileDescriptorProto{protodesc.ToFileDescriptorProto(file)}}
 	encoded, err := proto.MarshalOptions{Deterministic: true}.Marshal(set)
 	if err != nil {
 		return "", err

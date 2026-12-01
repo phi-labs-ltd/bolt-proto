@@ -46,14 +46,10 @@ For each crate:
 - `bolt-proto` ships `bolt_proto::stream_cache`: reorg-aware caches (Latest/Safe/Finalized/Removed,
   with pruning) for `prices.v2.StreamPrices` and `settlement.public.v3.SubscribeLiquidityUpdates`.
   The tokio-based `manager` module is behind the opt-in `stream-manager` feature.
-- Every generated gRPC server (`{Service}Server<T>`, behind the default `grpc` feature) implements
-  `bolt_proto::ReflectionFiles`: the encoded descriptor sets a gRPC reflection service needs to
-  resolve that service, i.e. its package and every package and `google.protobuf` file it imports,
-  transitively. Register each with tonic-reflection's `register_encoded_file_descriptor_set` so
-  clients like grpcurl can resolve the service. The sets also define the other services in those
-  packages. Naming the served services with `with_service_name` keeps the others out of the
-  service list, but reflection still describes them to a client that names them, so a server
-  that must not expose them removes them from the sets before registering.
+- Every `bolt-proto` gRPC server (not `cex-proto`'s) implements `bolt_proto::ReflectionFiles`: the
+  descriptor sets to register with tonic-reflection so grpcurl can resolve that service. The sets
+  also define the other services in those packages, and `with_service_name` only hides them from
+  the list; to keep them private, remove them from the sets before registering.
 - `bolt-proto` implements `From` in both directions between numeric v3's `UInt128` and `u128`, and,
   behind the opt-in `num` feature, between `UInt256` and ruint's `U256`, which is also alloy's.
 
