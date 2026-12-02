@@ -45,7 +45,6 @@ For each crate:
   `cex-proto`'s `src/` is fully generated.
 - `bolt-proto` ships `bolt_proto::stream_cache`: reorg-aware caches (Latest/Safe/Finalized/Removed,
   with pruning) for `prices.v2.StreamPrices` and `settlement.public.v3.SubscribeLiquidityUpdates`.
-  The tokio-based `manager` module is behind the opt-in `stream-manager` feature.
 - Every `bolt-proto` gRPC server (not `cex-proto`'s) implements `bolt_proto::ReflectionFiles`: the
   descriptor sets to register with tonic-reflection so grpcurl can resolve that service. The sets
   also define the other services in those packages, and `with_service_name` only hides them from
