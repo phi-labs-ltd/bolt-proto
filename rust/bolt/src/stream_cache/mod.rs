@@ -4,9 +4,6 @@ use std::time::{Duration, Instant};
 mod liquidity;
 mod prices;
 
-#[cfg(feature = "stream-manager")]
-pub mod manager;
-
 pub use liquidity::LiquidityCache;
 pub use prices::PriceCache;
 
