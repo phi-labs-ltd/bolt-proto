@@ -40,11 +40,9 @@ For each crate:
 - `Cargo.toml` is committed and holds the crate version — bump it there before publishing.
 - `src/` holds one generated module file per proto package (gitignored), exposing the module tree
   (`bolt::{domain}::{subdomain}::v{N}` or `cex::{subdomain}::v{N}`). For `bolt-proto`, the tree is in
-  the generated `generated.rs`, while `lib.rs`, `numeric.rs` and `stream_cache/` are hand-written
+  the generated `generated.rs`, while `lib.rs` and `numeric.rs` are hand-written
   and committed.
   `cex-proto`'s `src/` is fully generated.
-- `bolt-proto` ships `bolt_proto::stream_cache`: reorg-aware caches (Latest/Safe/Finalized/Removed,
-  with pruning) for `prices.v2.StreamPrices` and `settlement.public.v3.SubscribeLiquidityUpdates`.
 - Every `bolt-proto` gRPC server (not `cex-proto`'s) implements `bolt_proto::ReflectionFiles`: the
   descriptor sets to register with tonic-reflection so grpcurl can resolve that service. The sets
   also define the other services in those packages, and `with_service_name` only hides them from
