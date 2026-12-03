@@ -20,7 +20,15 @@ To build the proto files into generated types, use the examples folder.
 just rust
 ```
 
-Needs podman or docker: the `fn pair()` accessors in `bolt_ext.rs` come from `plugins/bolt-proto-extensions`, which buf runs from `ghcr.io/phi-labs-ltd/bolt-proto-extensions:latest` (`scripts/bolt-proto-extensions`).
+Needs podman or docker: the `fn pair()` accessors and the `ReflectionFiles` impls in `bolt_ext.rs` come from `plugins/bolt-proto-extensions`, which buf runs from `ghcr.io/phi-labs-ltd/bolt-proto-extensions:latest` (`scripts/bolt-proto-extensions`).
+
+That image only changes on a release, so to try a change to the plugin, build it locally and point
+the script at it, as CI does. The script prefers podman, so run it with the tool that built the image:
+
+```sh
+docker build -t bolt-proto-extensions:dev plugins/bolt-proto-extensions
+BOLT_PROTO_EXTENSIONS_RUNTIME=docker BOLT_PROTO_EXTENSIONS_IMAGE=bolt-proto-extensions:dev just rust
+```
 
 This produces two crates in the `rust/` workspace, ready to publish to kellnr:
 
@@ -32,12 +40,13 @@ For each crate:
 - `Cargo.toml` is committed and holds the crate version — bump it there before publishing.
 - `src/` holds one generated module file per proto package (gitignored), exposing the module tree
   (`bolt::{domain}::{subdomain}::v{N}` or `cex::{subdomain}::v{N}`). For `bolt-proto`, the tree is in
-  the generated `generated.rs`, while `lib.rs`, `numeric.rs` and `stream_cache/` are hand-written
+  the generated `generated.rs`, while `lib.rs` and `numeric.rs` are hand-written
   and committed.
   `cex-proto`'s `src/` is fully generated.
-- `bolt-proto` ships `bolt_proto::stream_cache`: reorg-aware caches (Latest/Safe/Finalized/Removed,
-  with pruning) for `prices.v2.StreamPrices` and `settlement.public.v3.SubscribeLiquidityUpdates`.
-  The tokio-based `manager` module is behind the opt-in `stream-manager` feature.
+- Every `bolt-proto` gRPC server (not `cex-proto`'s) implements `bolt_proto::ReflectionFiles`: the
+  descriptor sets to register with tonic-reflection so grpcurl can resolve that service. The sets
+  also define the other services in those packages, and `with_service_name` only hides them from
+  the list; to keep them private, remove them from the sets before registering.
 - `bolt-proto` implements `From` in both directions between numeric v3's `UInt128` and `u128`, and,
   behind the opt-in `num` feature, between `UInt256` and ruint's `U256`, which is also alloy's.
 

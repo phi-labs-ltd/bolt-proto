@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package bolt.outpost.e2e_test.v1;
+
+import "bolt/assets/v2/assets.proto";
+import "bolt/common/numeric/v3/numeric.proto";
+
+// E2ETestService: End-to-end test service for the outpost.
+service E2ETestService {
+  // Endpoint to swap an input asset for the wanted output asset.
+  rpc Swap(SwapRequest) returns (SwapResponse);
+}
+
+// SwapRequest: Request to swap an input asset for the wanted output asset.
+message SwapRequest {
+  // want_out: The asset the caller wants to receive (e.g. "USDT").
+  // required
+  string want_out = 1;
+  // input: The asset and amount to sell (e.g. 1000 ATOM).
+  // required
+  bolt.assets.v2.Balance input = 2;
+  // min_out: The minimum amount of want_out to receive after fees, in tokens, not raw units.
+  // The swap fails if the output would be lower.
+  // required
+  bolt.common.numeric.v3.Fraction256 min_out = 3;
+  // private_key: The private key used to sign the swap transaction. Secret, for e2e tests only, never log it.
+  // required
+  string private_key = 4;
+}
+
+// SwapResponse: Response to the SwapRequest.
+message SwapResponse {
+  // output: The asset and amount received after all fees. Received by the caller, i.e. the signer of private_key.
+  bolt.assets.v2.Balance output = 1;
+  // spot_price: The oracle spot price at the time of the swap, in quote tokens per base token, whatever the direction.
+  bolt.common.numeric.v3.Fraction256 spot_price = 2;
+  // tx_id: The id of the swap transaction on chain (tx hash on EVM, tx digest on Sui).
+  string tx_id = 3;
+  // lp_fee: The fee paid to the liquidity providers.
+  bolt.assets.v2.Balance lp_fee = 4;
+  // protocol_fee: The fee paid to the protocol.
+  bolt.assets.v2.Balance protocol_fee = 5;
+  // dynamic_fee: The dynamic fee charged for the swap.
+  bolt.assets.v2.Balance dynamic_fee = 6;
+}
