@@ -146,6 +146,7 @@ message Trade {
   // The service sends the same string for the same transaction in every response, also after a reorg. Compare it as an exact string.
   string tx_hash = 1;
   // tx_id: Unique identifier of this event, as a single transaction may emit multiple events.
+  // On EVM, it is `{block_hash}:{block_number}:{tx_hash}:{log_index}`.
   // Treat it as opaque. The same event in the same block has the same tx_id in every response.
   // If a reorg puts the transaction in another block, this event gets a new tx_id. Compare it as an exact string.
   string tx_id = 2;
@@ -178,7 +179,6 @@ message Trade {
   // originator: The partner that originated the trade.
   bolt.common.partners.v1.Partner originator = 14;
   // log_index: Deprecated, do not use. Use tx_id as the event id instead.
-  // On EVM, tx_id is `{block_hash}:{block_number}:{tx_hash}:{log_index}`.
   optional uint64 log_index = 19 [deprecated = true];
   // gas_price: Gas price at block_height, in the chain's smallest gas unit (e.g. MIST on Sui).
   bolt.common.numeric.v3.UInt128 gas_price = 24;
