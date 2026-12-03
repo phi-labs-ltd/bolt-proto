@@ -145,7 +145,7 @@ message Trade {
   // tx_hash: Hash/digest of the transaction.
   // The service sends the same string for the same transaction in every response, also after a reorg. Compare it as an exact string.
   string tx_hash = 1;
-  // tx_id: Unique identifier of this event, as a single transaction may emit multiple events.
+  // tx_id: Unique identifier of this swap event.
   // On EVM, it is `{block_hash}:{block_number}:{tx_hash}:{log_index}`.
   string tx_id = 2;
   // trader: Address that paid the quote tokens and received the base tokens.
@@ -187,7 +187,7 @@ message Deposit {
   // tx_hash: Hash/digest of the transaction.
   // The service sends the same string for the same transaction in every response, also after a reorg. Compare it as an exact string.
   string tx_hash = 1;
-  // tx_id: Unique identifier of this event, as a single transaction may emit multiple events.
+  // tx_id: Unique identifier of this deposit event.
   // On EVM, it is `{block_hash}:{block_number}:{tx_hash}:{log_index}`.
   string tx_id = 2;
   // trader: Address of the liquidity provider that deposited.
@@ -209,7 +209,7 @@ message Withdrawal {
   // tx_hash: Hash/digest of the transaction.
   // The service sends the same string for the same transaction in every response, also after a reorg. Compare it as an exact string.
   string tx_hash = 1;
-  // tx_id: Unique identifier of this event, as a single transaction may emit multiple events.
+  // tx_id: Unique identifier of this withdraw event.
   // On EVM, it is `{block_hash}:{block_number}:{tx_hash}:{log_index}`.
   string tx_id = 2;
   // trader: Address of the liquidity provider that withdrew.
