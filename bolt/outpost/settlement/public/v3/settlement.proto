@@ -147,7 +147,6 @@ message Trade {
   string tx_hash = 1;
   // tx_id: Unique identifier of this event, as a single transaction may emit multiple events.
   // On EVM, it is `{block_hash}:{block_number}:{tx_hash}:{log_index}`.
-  // The same event in the same block has the same tx_id in every response.
   string tx_id = 2;
   // trader: Address that paid the quote tokens and received the base tokens.
   string trader = 3;
@@ -190,7 +189,6 @@ message Deposit {
   string tx_hash = 1;
   // tx_id: Unique identifier of this event, as a single transaction may emit multiple events.
   // On EVM, it is `{block_hash}:{block_number}:{tx_hash}:{log_index}`.
-  // The same event in the same block has the same tx_id in every response.
   string tx_id = 2;
   // trader: Address of the liquidity provider that deposited.
   string trader = 3;
@@ -213,7 +211,6 @@ message Withdrawal {
   string tx_hash = 1;
   // tx_id: Unique identifier of this event, as a single transaction may emit multiple events.
   // On EVM, it is `{block_hash}:{block_number}:{tx_hash}:{log_index}`.
-  // The same event in the same block has the same tx_id in every response.
   string tx_id = 2;
   // trader: Address of the liquidity provider that withdrew.
   string trader = 3;
