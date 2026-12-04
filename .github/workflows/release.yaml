@@ -55,3 +55,34 @@ jobs:
           cargo login --registry kellnr "${{ secrets.CARGO_REGISTRIES_KELLNR_TOKEN }}"
           cargo publish --package bolt-proto --registry kellnr --allow-dirty
           cargo publish --package cex-proto --registry kellnr --allow-dirty
+
+  notify:
+    name: 🔔 Slack
+    runs-on: self-hosted
+    needs: publish
+    if: ${{ always() }}
+    steps:
+      - name: Build Slack payload
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        env:
+          RESULT: ${{ needs.publish.result }}
+          TITLE: ${{ github.event.release.name || github.event.release.tag_name }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # The release title is free text, so escape the characters Slack reads as markup
+          title=$(printf '%s' "$TITLE" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g')
+          if [[ "$RESULT" == "success" ]]; then
+            text=":package: \`${GITHUB_REPOSITORY}\` ${title} is on Kellnr: \`bolt-proto\` and \`cex-proto\` - <${RELEASE_URL}|view release>"
+          else
+            text=":rotating_light: Crates publish *${RESULT}* for \`${GITHUB_REPOSITORY}\` ${title} - <${RUN_URL}|view run>"
+          fi
+          jq -n --arg text "$text" '{text: $text}' > slack-payload.json
+
+      - name: Post to Slack
+        uses: slackapi/slack-github-action@v4.1.0
+        with:
+          webhook: ${{ secrets.SLACK_ALERT_WEBHOOK_URL }}
+          webhook-type: incoming-webhook
+          payload-file-path: ${{ runner.temp }}/slack-payload.json
