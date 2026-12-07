@@ -16,4 +16,6 @@ enum Partner {
   PARTNER_AFTERMATH = 4;
   // Cetus partner integration
   PARTNER_CETUS = 5;
+  // Rialto partner integration
+  PARTNER_RIALTO = 6;
 }
