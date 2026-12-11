@@ -146,7 +146,7 @@ message Trade {
   // The service sends the same string for the same transaction in every response, also after a reorg. Compare it as an exact string.
   string tx_hash = 1;
   // tx_id: Unique identifier of this swap event.
-  // On EVM, it is `{block_hash}:{block_number}:{tx_hash}:{log_index}`.
+  // On EVM, it is `{block_hash}:{block_number}:{transaction_index}:{tx_hash}:{log_index}`.
   string tx_id = 2;
   // trader: Address that paid the quote tokens and received the base tokens.
   string trader = 3;
@@ -188,7 +188,7 @@ message Deposit {
   // The service sends the same string for the same transaction in every response, also after a reorg. Compare it as an exact string.
   string tx_hash = 1;
   // tx_id: Unique identifier of this deposit event.
-  // On EVM, it is `{block_hash}:{block_number}:{tx_hash}:{log_index}`.
+  // On EVM, it is `{block_hash}:{block_number}:{transaction_index}:{tx_hash}:{log_index}`.
   string tx_id = 2;
   // trader: Address of the liquidity provider that deposited.
   string trader = 3;
@@ -210,7 +210,7 @@ message Withdrawal {
   // The service sends the same string for the same transaction in every response, also after a reorg. Compare it as an exact string.
   string tx_hash = 1;
   // tx_id: Unique identifier of this withdraw event.
-  // On EVM, it is `{block_hash}:{block_number}:{tx_hash}:{log_index}`.
+  // On EVM, it is `{block_hash}:{block_number}:{transaction_index}:{tx_hash}:{log_index}`.
   string tx_id = 2;
   // trader: Address of the liquidity provider that withdrew.
   string trader = 3;
