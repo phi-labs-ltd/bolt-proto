@@ -216,6 +216,8 @@ message MarketLedgerEvent {
   // bolt_hedge_orders.trigger_reason (also AMOUNT or TIME — pre-cutover hedges
   // are backfilled to AMOUNT). UNSPECIFIED is the proto3 enum default sentinel
   // and is not expected on the wire from a post-cutover server.
+  // For a netted group: the reason of the net trigger. On a replay: the persisted reason of the
+  // hedge order of ledger_event_ids[0]. All hedge orders of a group carry the same reason.
   bolt.outpost.market_ledger.v2.TriggerReason trigger_reason = 6;
   // is_replay: True iff this event is a reconnect catch-up replay, not a fresh
   // trigger. The server always sets this field. MM branches behaviour on it
