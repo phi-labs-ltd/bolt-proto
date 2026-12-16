@@ -39,7 +39,7 @@ message SubscribeMarketLedgerRequest {
 // SubscribeMarketLedgerResponse: One frame of the ledger stream.
 message SubscribeMarketLedgerResponse {
   // events: Ledger events for each instrument, one per netted group.
-  // Without the field_mask path "hedge_orders", an event carries no hedge orders and no network_id for each order.
+  // Without the field_mask path "hedge_orders", an event carries no hedge orders.
   // A group that spans networks has an empty ledger.network_id. Read the networks from hedge_orders[].network_id.
   repeated MarketLedgerEvent events = 1;
 }
