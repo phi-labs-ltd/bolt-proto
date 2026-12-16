@@ -110,7 +110,7 @@ message AssetConfig {
 // Field units:
 //   Base (SUI):       hedged_delta
 //   Quote/base ratio: hedged_vwap
-// Fill amounts live in CexOrderRecord.
+// Fill amounts are reported on CloseHedgingRequest.cex_order_records and are not exposed here.
 message HedgeOrder {
   option (bolt.options.v1.pair) = {
     base: "instrument.base"
