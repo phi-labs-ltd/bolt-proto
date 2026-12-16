@@ -33,7 +33,8 @@ service PrivateMarketLedgerService {
 // CloseHedgingRequest: Request to close the hedge orders of one netted group with fill details.
 message CloseHedgingRequest {
   // ledger_event_id: References bolt_market_ledger_events.id — the event whose hedge to close.
-  // Looked up via the 1:1 UNIQUE(ledger_event_id) on bolt_hedge_orders. Must be the lowest of ledger_event_ids.
+  // Looked up via the 1:1 UNIQUE(ledger_event_id) on bolt_hedge_orders.
+  // Must be the lowest of ledger_event_ids, else the ledger returns INVALID_ARGUMENT.
   int64 ledger_event_id = 1;
   // cex_order_type: The actual CEX order side (Buy/Sell) at execution time.
   bolt.outpost.market_ledger.v2.SwapType cex_order_type = 2;
@@ -56,7 +57,7 @@ message CloseHedgingRequest {
   // finished_at: When fill/cancel/error completed on CEX.
   google.protobuf.Timestamp finished_at = 9;
   // ledger_event_ids: The ids that the hedger received, unchanged. required, not empty.
-  // The ledger closes all of them in one transaction. It rejects a set that is not one group.
+  // The ledger closes all of them in one transaction. An empty list or a set that is not one group gets INVALID_ARGUMENT.
   // A repeated close of a closed group returns OK.
   repeated int64 ledger_event_ids = 10;
 }
