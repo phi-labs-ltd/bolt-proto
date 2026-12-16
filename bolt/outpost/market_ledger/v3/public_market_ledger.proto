@@ -8,9 +8,9 @@ import "google/protobuf/field_mask.proto";
 
 // The PublicMarketLedgerService exposes the same RPCs as MarketLedgerService but with restricted endpoints for external consumption.
 service PublicMarketLedgerService {
-  // Streams the running ledger as the initial snapshot, then live updates per block.
-  // In-flight hedges are included via the hedge_orders field (cex_order_status=open).
-  // field_mask path: "hedge_orders" opts in to that field.
+  // Starts with one event for each group with open hedges (is_replay = true), then one event for each fired trigger.
+  // A ledger_event_id can arrive more than once, in the replay and live, in either order. Handle each ledger_event_id once.
+  // The hedge orders of each group are in hedge_orders. field_mask path "hedge_orders" opts in.
   rpc SubscribeMarketLedger(SubscribeMarketLedgerRequest) returns (stream SubscribeMarketLedgerResponse);
   // Returns all configs for the given instrument (both Long and Short directions).
   rpc GetEngineConfigsForInstrument(GetEngineConfigsForInstrumentRequest) returns (GetEngineConfigsForInstrumentResponse);
@@ -38,8 +38,9 @@ message SubscribeMarketLedgerRequest {
 
 // SubscribeMarketLedgerResponse: One frame of the ledger stream.
 message SubscribeMarketLedgerResponse {
-  // events: Ledger events for each instrument, one per active ledger.
-  // The stream sends events of all networks. Use ledger.network_id to tell them apart.
+  // events: Ledger events for each instrument, one per netted group.
+  // Without the field_mask path "hedge_orders", an event carries no hedge orders.
+  // A group that spans networks has an empty ledger.network_id. Read the networks from hedge_orders[].network_id.
   repeated MarketLedgerEvent events = 1;
 }
 
@@ -49,14 +50,13 @@ message SubscribeMarketLedgerResponse {
 message GetEngineConfigsForInstrumentRequest {
   // instrument: Market to look up (e.g. {SUI, USDC}). required
   bolt.assets.v1.Pair instrument = 1;
-  // network_id: Network to look up, as the public settlement reports it (e.g. "84532" for Base Sepolia). required
-  // The service answers INVALID_ARGUMENT when it is empty or not configured.
-  string network_id = 2;
+  // network_id: Deprecated, ignored. The config is global for all networks.
+  string network_id = 2 [deprecated = true];
 }
 
 // GetEngineConfigsForInstrumentResponse: Engine configs for the requested instrument.
 message GetEngineConfigsForInstrumentResponse {
-  // configs: Up to two configs (one per direction) for the instrument on network_id.
+  // configs: Up to two configs (one per direction) for the instrument.
   repeated EngineConfig configs = 1;
 }
 
@@ -65,7 +65,7 @@ message GetEngineConfigsRequest {}
 
 // GetEngineConfigsResponse: All engine configs across all instruments.
 message GetEngineConfigsResponse {
-  // configs: All persisted engine configs. Rows of all networks are returned. Use network_id to tell them apart.
+  // configs: All persisted engine configs.
   repeated EngineConfig configs = 1;
 }
 
@@ -75,9 +75,8 @@ message GetEngineConfigsResponse {
 message GetAssetConfigRequest {
   // asset: Base asset symbol to look up (e.g. "SUI").
   string asset = 1;
-  // network_id: Network to look up, as the public settlement reports it (e.g. "84532" for Base Sepolia). required
-  // The service answers INVALID_ARGUMENT when it is empty or not configured.
-  string network_id = 2;
+  // network_id: Deprecated, ignored. The config is global for all networks.
+  string network_id = 2 [deprecated = true];
 }
 
 // GetAssetConfigResponse: The asset config for the requested asset.
@@ -91,7 +90,7 @@ message GetAssetConfigsRequest {}
 
 // GetAssetConfigsResponse: All asset configs across all assets.
 message GetAssetConfigsResponse {
-  // configs: All persisted asset configs. Rows of all networks are returned. Use network_id to tell them apart.
+  // configs: All persisted asset configs.
   repeated AssetConfig configs = 1;
 }
 
