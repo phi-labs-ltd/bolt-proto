@@ -8,9 +8,9 @@ import "google/protobuf/field_mask.proto";
 
 // The PublicMarketLedgerService exposes the same RPCs as MarketLedgerService but with restricted endpoints for external consumption.
 service PublicMarketLedgerService {
-  // Starts with one event for each group with open hedges (is_replay = true), then the live events.
-  // The hedge orders of each group are included via the hedge_orders field.
-  // field_mask path: "hedge_orders" opts in to that field.
+  // Starts with one event for each group with open hedges (is_replay = true), then one event for each fired trigger.
+  // A ledger_event_id can arrive more than once, in the replay and live, in either order. Handle each ledger_event_id once.
+  // The hedge orders of each group are in hedge_orders. field_mask path "hedge_orders" opts in.
   rpc SubscribeMarketLedger(SubscribeMarketLedgerRequest) returns (stream SubscribeMarketLedgerResponse);
   // Returns all configs for the given instrument (both Long and Short directions).
   rpc GetEngineConfigsForInstrument(GetEngineConfigsForInstrumentRequest) returns (GetEngineConfigsForInstrumentResponse);

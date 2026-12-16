@@ -185,10 +185,9 @@ message MarketLedger {
   string network_id = 10;
 }
 
-// MarketLedgerEvent: Live ledger state for one instrument and one netted group of ledger events.
-//
-// The event carries the in_progress ledger row, not the running row.
-// The hedge orders of the group are visible via the hedge_orders field.
+// MarketLedgerEvent: One hedge trigger for one netted group of one instrument, not one event per block.
+// Outside the replay, it is sent only when the AMOUNT or TIME trigger of the group fires.
+// It carries the in_progress ledger row and, in hedge_orders, the hedge orders of the group.
 message MarketLedgerEvent {
   option (bolt.options.v1.pair) = {
     base: "ledger.instrument.base"
