@@ -50,9 +50,8 @@ message SubscribeMarketLedgerResponse {
 message GetEngineConfigsForInstrumentRequest {
   // instrument: Market to look up (e.g. {SUI, USDC}). required
   bolt.assets.v1.Pair instrument = 1;
-  // network_id: removed, the config is global for all networks.
-  reserved 2;
-  reserved "network_id";
+  // network_id: Deprecated, ignored. The config is global for all networks.
+  string network_id = 2 [deprecated = true];
 }
 
 // GetEngineConfigsForInstrumentResponse: Engine configs for the requested instrument.
@@ -76,9 +75,8 @@ message GetEngineConfigsResponse {
 message GetAssetConfigRequest {
   // asset: Base asset symbol to look up (e.g. "SUI").
   string asset = 1;
-  // network_id: removed, the config is global for all networks.
-  reserved 2;
-  reserved "network_id";
+  // network_id: Deprecated, ignored. The config is global for all networks.
+  string network_id = 2 [deprecated = true];
 }
 
 // GetAssetConfigResponse: The asset config for the requested asset.

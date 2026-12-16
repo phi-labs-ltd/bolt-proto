@@ -112,9 +112,8 @@ message CexOrderRecord {
 
 // CloseHedgingResponse: Result of a CloseHedging call.
 message CloseHedgingResponse {
-  // event: removed, a trigger after the addback arrives on SubscribeMarketLedger.
-  reserved 1;
-  reserved "event";
+  // event: Deprecated, never set. A trigger after the addback arrives on SubscribeMarketLedger.
+  optional MarketLedgerEvent event = 1 [deprecated = true];
   // hedge_order: The updated hedge order of ledger_event_id, the lowest id of the group: status and times.
   // Its hedged_delta and hedged_vwap are those of that chain, not the net. It has no fill amounts.
   HedgeOrder hedge_order = 2;

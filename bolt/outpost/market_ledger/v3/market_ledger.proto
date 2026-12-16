@@ -79,9 +79,8 @@ message EngineConfig {
   // gap_threshold_bps: |gap| in bps between gate mid and residual VWAP at
   // which neutral flips to favorable / adverse. Zero = always non-neutral.
   bolt.common.numeric.v2.Fraction gap_threshold_bps = 5;
-  // network_id: removed, the config is global for all networks.
-  reserved 6;
-  reserved "network_id";
+  // network_id: Deprecated. The ledger ignores it on input and leaves it empty on output. The config is global for all networks.
+  string network_id = 6 [deprecated = true];
 }
 
 // AssetConfig: Per-asset, sign-agnostic policy. Inventory-at-risk duration and
@@ -102,9 +101,8 @@ message AssetConfig {
   // in_progress_expiry: How long an in_progress ledger may live before being marked
   // abandoned at subscribe time. Must be > 0.
   google.protobuf.Duration in_progress_expiry = 4;
-  // network_id: removed, the config is global for all networks.
-  reserved 5;
-  reserved "network_id";
+  // network_id: Deprecated. The ledger ignores it on input and leaves it empty on output. The config is global for all networks.
+  string network_id = 5 [deprecated = true];
 }
 
 // HedgeOrder: Tracks a hedge from service-side trigger evaluation through CloseHedging.
