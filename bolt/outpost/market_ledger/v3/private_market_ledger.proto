@@ -16,9 +16,9 @@ import "google/protobuf/timestamp.proto";
 // (UpsertEngineConfig, UpsertAssetConfig). Reads of either config live on
 // PublicMarketLedgerService for broader consumption.
 service PrivateMarketLedgerService {
-  // Called by MM. Closes a specific hedge order with fill details. Transitions
-  // in_progress → closed. For cancel/error/partial: adds delta back to running
-  // ledger, returns updated event.
+  // Called by MM. Closes the hedge orders of one netted group in one transaction. Transitions
+  // in_progress → closed. For cancel/error/partial: adds the delta back to the running ledger.
+  // A new trigger arrives on SubscribeMarketLedger.
   rpc CloseHedging(CloseHedgingRequest) returns (CloseHedgingResponse);
   // Called by operator tooling. Inserts or replaces the engine config for a single
   // (instrument, direction) pair.
@@ -30,27 +30,36 @@ service PrivateMarketLedgerService {
 
 // ── CloseHedging ─────────────────────────────────────────────────────────────
 
-// CloseHedgingRequest: Request to close a hedge order with fill details.
+// CloseHedgingRequest: Request to close the hedge orders of one netted group with fill details.
 message CloseHedgingRequest {
   // ledger_event_id: References bolt_market_ledger_events.id — the event whose hedge to close.
   // Looked up via the 1:1 UNIQUE(ledger_event_id) on bolt_hedge_orders.
+  // Must be the lowest of ledger_event_ids, else the ledger returns INVALID_ARGUMENT.
   int64 ledger_event_id = 1;
   // cex_order_type: The actual CEX order side (Buy/Sell) at execution time.
   bolt.outpost.market_ledger.v2.SwapType cex_order_type = 2;
   // cex_order_records: CEX orders the hedge was decomposed into, one record per placed order.
+  // For a netted group, the ledger stores them once, under ledger_event_id.
   repeated CexOrderRecord cex_order_records = 3;
   // instrument: Market used for the hedge. Hedge-level; one instrument per hedge.
   bolt.assets.v1.Pair instrument = 4;
   // internal_order_id: Service-generated UUID echoed back from the triggering event.
+  // For a netted group: the value of hedge_orders[0].
   string internal_order_id = 5;
   // hedged_delta: Intent from the triggering event — signed delta the hedge was launched to cover, in base units.
+  // For a netted group: the net ledger.delta of the event.
   bolt.common.numeric.v2.Fraction hedged_delta = 6;
   // hedged_vwap: Intent from the triggering event — VWAP snapshot at trigger time.
+  // For a netted group: the net ledger.vwap of the event.
   bolt.common.numeric.v2.Fraction hedged_vwap = 7;
   // executed_at: When MM initiated the hedge on CEX.
   google.protobuf.Timestamp executed_at = 8;
   // finished_at: When fill/cancel/error completed on CEX.
   google.protobuf.Timestamp finished_at = 9;
+  // ledger_event_ids: The ids that the hedger received, unchanged. required, not empty.
+  // The ledger closes all of them in one transaction. An empty list or a set that is not one group gets INVALID_ARGUMENT.
+  // A repeated close of a closed group returns OK.
+  repeated int64 ledger_event_ids = 10;
 }
 
 // CexOrderRecord: One CEX order placed during the hedge. Carries the order's
@@ -104,9 +113,10 @@ message CexOrderRecord {
 
 // CloseHedgingResponse: Result of a CloseHedging call.
 message CloseHedgingResponse {
-  // event: Updated running ledger event if delta changed (cancel/partial/error). None when filled.
-  optional MarketLedgerEvent event = 1;
-  // hedge_order: The updated hedge order with fill details.
+  // event: Deprecated, never set. A trigger after the addback arrives on SubscribeMarketLedger.
+  optional MarketLedgerEvent event = 1 [deprecated = true];
+  // hedge_order: The updated hedge order of ledger_event_id, the lowest id of the group: status and times.
+  // Its hedged_delta and hedged_vwap are those of that chain, not the net. It has no fill amounts.
   HedgeOrder hedge_order = 2;
 }
 
@@ -114,7 +124,7 @@ message CloseHedgingResponse {
 
 // UpsertEngineConfigRequest: Request to insert or replace an engine config.
 message UpsertEngineConfigRequest {
-  // config: The engine config to upsert. config.network_id is required.
+  // config: The engine config to upsert.
   EngineConfig config = 1;
 }
 
@@ -128,7 +138,7 @@ message UpsertEngineConfigResponse {
 
 // UpsertAssetConfigRequest: Request to insert or replace an asset config.
 message UpsertAssetConfigRequest {
-  // config: The asset config to upsert. config.network_id is required.
+  // config: The asset config to upsert.
   AssetConfig config = 1;
 }
 
