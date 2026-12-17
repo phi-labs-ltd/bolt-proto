@@ -2,13 +2,9 @@ syntax = "proto3";
 
 package bolt.admin.config.v1;
 
-// ConfigService: Runtime access to the per-pair config sections held in the database.
-//
-// A knob id is the dotted path of one leaf inside a pair's stored sections, spelled as in the YAML
-// and without the pair: "inventory.velocity.base.max_accumulation_velocity". A circuit breaker
-// stage is addressed by its condition type, not its position: "circuit_breaker.stages[min_venues].condition.count".
+// ConfigService: Runtime access to the per-pair config knobs held in the database.
 service ConfigService {
-  // Endpoint to get every editable knob id, with the type its value is written in.
+  // Endpoint to get every editable knob id with its type.
   rpc GetKnobs(GetKnobsRequest) returns (GetKnobsResponse);
   // Endpoint to update knob values per pair.
   rpc UpdateKnobs(UpdateKnobsRequest) returns (UpdateKnobsResponse);
@@ -19,25 +15,23 @@ message GetKnobsRequest {}
 
 // GetKnobsResponse: Every editable knob.
 message GetKnobsResponse {
-  // knobs: Knob id to the name of the type its value is written in (e.g. "int", "decimal", "bool", "duration", "str").
+  // knobs: Knob id to its value type name.
   map<string, string> knobs = 1;
 }
 
 // PairKnobs: New knob values for one pair.
 message PairKnobs {
-  // base: Base asset identifier (e.g. "SUI"); required.
+  // base: Base asset (e.g. "SUI").
   string base = 1;
-  // quote: Quote asset identifier (e.g. "USDC"); required.
+  // quote: Quote asset (e.g. "USDC").
   string quote = 2;
-  // knobs: Knob id to new value; required. Each id must be one GetKnobs returns, and the value is the YAML scalar for that knob's type:
-  // int as "3", decimal as "0.25", bool as "true" or "false", duration in humantime form such as "75ms",
-  // and str as the enum spelling the YAML takes, such as "bid_ask".
+  // knobs: Knob id to new value, as the YAML scalar.
   map<string, string> knobs = 3;
 }
 
-// UpdateKnobsRequest: Request to update knob values per pair.
+// UpdateKnobsRequest: Request to update knob values.
 message UpdateKnobsRequest {
-  // updates: New knob values, one entry per pair; required.
+  // updates: New values, one entry per pair.
   repeated PairKnobs updates = 1;
 }
 
