@@ -6,8 +6,8 @@ package bolt.admin.config.v1;
 service ConfigService {
   // Endpoint to get every editable knob id with its type.
   rpc GetKnobs(GetKnobsRequest) returns (GetKnobsResponse);
-  // Endpoint to update config values per pair.
-  rpc UpdateConfig(UpdateConfigRequest) returns (UpdateConfigResponse);
+  // Endpoint to adjust knob values per pair.
+  rpc AdjustKnobs(AdjustKnobsRequest) returns (AdjustKnobsResponse);
 }
 
 // GetKnobsRequest: Request for every editable knob.
@@ -37,11 +37,11 @@ message ConfigUpdate {
   map<string, string> configs = 3;
 }
 
-// UpdateConfigRequest: Request to update config values.
-message UpdateConfigRequest {
+// AdjustKnobsRequest: Request to adjust knob values.
+message AdjustKnobsRequest {
   // updates: New values, one entry per pair.
   repeated ConfigUpdate updates = 1;
 }
 
-// UpdateConfigResponse: Result of updating config values.
-message UpdateConfigResponse {}
+// AdjustKnobsResponse: Result of adjusting knob values.
+message AdjustKnobsResponse {}
