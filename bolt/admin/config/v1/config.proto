@@ -6,8 +6,8 @@ package bolt.admin.config.v1;
 service ConfigService {
   // Endpoint to get every editable knob id with its type.
   rpc GetKnobs(GetKnobsRequest) returns (GetKnobsResponse);
-  // Endpoint to update knob values per pair.
-  rpc UpdateKnobs(UpdateKnobsRequest) returns (UpdateKnobsResponse);
+  // Endpoint to update config values per pair.
+  rpc UpdateConfig(UpdateConfigRequest) returns (UpdateConfigResponse);
 }
 
 // GetKnobsRequest: Request for every editable knob.
@@ -27,21 +27,21 @@ message GetKnobsResponse {
   repeated Knob knobs = 1;
 }
 
-// PairKnobs: New knob values for one pair.
-message PairKnobs {
+// ConfigUpdate: New config values for one pair.
+message ConfigUpdate {
   // base: Base asset (e.g. "SUI").
   string base = 1;
   // quote: Quote asset (e.g. "USDC").
   string quote = 2;
-  // knobs: Knob id to new value, as the YAML scalar.
-  map<string, string> knobs = 3;
+  // configs: Knob id to new value, as the YAML scalar.
+  map<string, string> configs = 3;
 }
 
-// UpdateKnobsRequest: Request to update knob values.
-message UpdateKnobsRequest {
+// UpdateConfigRequest: Request to update config values.
+message UpdateConfigRequest {
   // updates: New values, one entry per pair.
-  repeated PairKnobs updates = 1;
+  repeated ConfigUpdate updates = 1;
 }
 
-// UpdateKnobsResponse: Result of updating knob values.
-message UpdateKnobsResponse {}
+// UpdateConfigResponse: Result of updating config values.
+message UpdateConfigResponse {}
