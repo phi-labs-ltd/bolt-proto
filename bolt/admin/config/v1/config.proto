@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package bolt.admin.config.v1;
+
+// ConfigService: Runtime access to the per-pair config knobs held in the database.
+service ConfigService {
+  // Endpoint to get every editable knob id with its type.
+  rpc GetKnobs(GetKnobsRequest) returns (GetKnobsResponse);
+  // Endpoint to get the latest knob values per pair.
+  rpc GetConfig(GetConfigRequest) returns (GetConfigResponse);
+  // Endpoint to adjust knob values per pair.
+  rpc AdjustKnobs(AdjustKnobsRequest) returns (AdjustKnobsResponse);
+}
+
+// GetKnobsRequest: Request for every editable knob.
+message GetKnobsRequest {}
+
+// Knob: An editable knob and the type its value is written in.
+message Knob {
+  // key: Knob id.
+  string key = 1;
+  // type: Value type name.
+  string type = 2;
+}
+
+// GetKnobsResponse: Every editable knob.
+message GetKnobsResponse {
+  // knobs: Editable knobs.
+  repeated Knob knobs = 1;
+}
+
+// GetConfigRequest: Request for the latest knob values of every pair.
+message GetConfigRequest {}
+
+// PairConfig: Latest knob values of one pair.
+message PairConfig {
+  // base: Base asset (e.g. "SUI").
+  string base = 1;
+  // quote: Quote asset (e.g. "USDC").
+  string quote = 2;
+  // configs: Knob id to its latest value, as the YAML scalar.
+  map<string, string> configs = 3;
+}
+
+// GetConfigResponse: Latest knob values of every pair.
+message GetConfigResponse {
+  // pairs: One entry per pair.
+  repeated PairConfig pairs = 1;
+}
+
+// ConfigUpdate: New config values for one pair.
+message ConfigUpdate {
+  // base: Base asset (e.g. "SUI").
+  string base = 1;
+  // quote: Quote asset (e.g. "USDC").
+  string quote = 2;
+  // configs: Knob id to new value, as the YAML scalar.
+  map<string, string> configs = 3;
+}
+
+// AdjustKnobsRequest: Request to adjust knob values.
+message AdjustKnobsRequest {
+  // updates: New values, one entry per pair.
+  repeated ConfigUpdate updates = 1;
+}
+
+// AdjustKnobsResponse: Result of adjusting knob values.
+message AdjustKnobsResponse {}
