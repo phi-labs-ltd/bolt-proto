@@ -1,0 +1,291 @@
+syntax = "proto3";
+
+package bolt.admin.config.v1;
+
+import "bolt/admin/config/v1/types.proto";
+import "bolt/common/numeric/v3/numeric.proto";
+import "google/protobuf/duration.proto";
+
+// ConfigService: Admin API over the pricefeeder's per-pair config stored in the database.
+service ConfigService {
+  // Endpoint to get the stored config sections of a single pair.
+  rpc GetAssetSections(GetAssetSectionsRequest) returns (GetAssetSectionsResponse);
+  // Endpoint to replace the stored config sections of a single pair atomically.
+  rpc UpsertAssetSections(UpsertAssetSectionsRequest) returns (UpsertAssetSectionsResponse);
+}
+
+// GetAssetSectionsRequest: Request for the stored config sections of a pair.
+message GetAssetSectionsRequest {
+  // base: Base asset identifier (e.g. "SUI"); required.
+  string base = 1;
+  // quote: Quote asset identifier (e.g. "USDC"); required.
+  string quote = 2;
+}
+
+// GetAssetSectionsResponse: Stored config sections of a pair.
+message GetAssetSectionsResponse {
+  // sections: Stored sections; not set when the pair has no stored config.
+  AssetSections sections = 1;
+}
+
+// UpsertAssetSectionsRequest: Request to replace the stored config sections of a pair.
+message UpsertAssetSectionsRequest {
+  // base: Base asset identifier (e.g. "SUI"); required.
+  string base = 1;
+  // quote: Quote asset identifier (e.g. "USDC"); required.
+  string quote = 2;
+  // sections: Sections to store; required. Rejected when any section fails validation.
+  AssetSections sections = 3;
+}
+
+// UpsertAssetSectionsResponse: Result of replacing the stored config sections of a pair.
+message UpsertAssetSectionsResponse {}
+
+// AssetSections: Per-pair config consumed by the orchestrator, minus the fetch pipeline.
+message AssetSections {
+  // adaptive_velocity: Adaptive velocity pipeline parameters; required.
+  AdaptiveVelocityConfig adaptive_velocity = 1;
+  // dynamic_spread: Dynamic bid/ask spread parameters; required.
+  DynamicSpreadConfig dynamic_spread = 2;
+  // inventory: Inventory-aware bid/ask adjustment; not set disables it for the pair.
+  InventoryConfig inventory = 3;
+  // posting: Posting policy; required.
+  PostingConfig posting = 4;
+  // circuit_breaker: Circuit breaker stages; required.
+  CircuitBreakerConfig circuit_breaker = 5;
+}
+
+// AdaptiveVelocityConfig: Adaptive velocity pipeline filter thresholds and model parameters.
+message AdaptiveVelocityConfig {
+  // staleness_threshold: Age past which a source price is dropped.
+  google.protobuf.Duration staleness_threshold = 1;
+  // outlier_threshold_bps: Deviation in bps past which a source price is an outlier; must be positive.
+  bolt.common.numeric.v3.Fraction128 outlier_threshold_bps = 2;
+  // spread_outlier_factor: Multiplier applied to the spread when filtering outliers.
+  uint32 spread_outlier_factor = 3;
+  // velocity_ema_half_life: Velocity EMA half-life; must be nonzero.
+  google.protobuf.Duration velocity_ema_half_life = 4;
+  // spread_sensitivity: Sensitivity of the EMA weight to the spread.
+  bolt.common.numeric.v3.Fraction128 spread_sensitivity = 5;
+  // volume_sensitivity: Weight on recent activity when widening the EMA step; must be nonzero.
+  google.protobuf.Duration volume_sensitivity = 6;
+  // max_ema_half_life: Longest EMA memory the modulation may stretch to; must be nonzero.
+  google.protobuf.Duration max_ema_half_life = 7;
+  // min_ema_half_life: Shortest EMA memory the modulation may compress to; must be nonzero.
+  google.protobuf.Duration min_ema_half_life = 8;
+  // price_blend_half_life: Time for the gap between posted price and composite to halve; must be nonzero.
+  google.protobuf.Duration price_blend_half_life = 9;
+  // clamp_price_delta: Band the posted price may sit from the composite, as a fraction of it (e.g. 0.01 = 1%).
+  bolt.common.numeric.v3.Fraction128 clamp_price_delta = 10;
+}
+
+// DynamicSpreadConfig: Dynamic bid/ask spread parameters.
+message DynamicSpreadConfig {
+  // volatility: Volatility estimator parameters; required.
+  VolatilityConfig volatility = 1;
+  // spread: Spread sizing parameters; required.
+  SpreadConfig spread = 2;
+}
+
+// VolatilityConfig: Volatility estimator parameters.
+message VolatilityConfig {
+  // fast_ema_half_life: Half-life of the fast volatility EMA.
+  google.protobuf.Duration fast_ema_half_life = 1;
+  // slow_ema_half_life: Half-life of the slow volatility EMA.
+  google.protobuf.Duration slow_ema_half_life = 2;
+  // sigma_init_bps: Initial sigma estimate in bps.
+  bolt.common.numeric.v3.Fraction128 sigma_init_bps = 3;
+}
+
+// SpreadConfig: Spread sizing parameters.
+message SpreadConfig {
+  // velocity_multiplier_low: Velocity multiplier below the sigma knee.
+  bolt.common.numeric.v3.Fraction128 velocity_multiplier_low = 1;
+  // velocity_multiplier_high: Velocity multiplier above the sigma knee.
+  bolt.common.numeric.v3.Fraction128 velocity_multiplier_high = 2;
+  // sigma_knee_transition_point: Sigma at which the multiplier transitions from low to high.
+  bolt.common.numeric.v3.Fraction128 sigma_knee_transition_point = 3;
+  // latency: Latency the spread compensates for.
+  google.protobuf.Duration latency = 4;
+  // passthrough: Fraction of the source spread passed through.
+  bolt.common.numeric.v3.Fraction128 passthrough = 5;
+  // spread_baseline_min_bps: Floor on the spread baseline in bps.
+  bolt.common.numeric.v3.Fraction128 spread_baseline_min_bps = 6;
+  // min_half_spread_bps: Minimum half-spread in bps.
+  bolt.common.numeric.v3.Fraction128 min_half_spread_bps = 7;
+  // max_half_spread_bps: Maximum half-spread in bps.
+  bolt.common.numeric.v3.Fraction128 max_half_spread_bps = 8;
+  // max_confidence: Maximum confidence applied to the spread.
+  bolt.common.numeric.v3.Fraction128 max_confidence = 9;
+}
+
+// InventoryConfig: Inventory-aware bid/ask adjustment parameters.
+message InventoryConfig {
+  // inventory_id: Id of the inventory this pair draws on; required.
+  string inventory_id = 1;
+  // velocity_base_ema_half_life: Half-life of the base-asset velocity EMA.
+  google.protobuf.Duration velocity_base_ema_half_life = 2;
+  // velocity_base_max_accumulation_velocity: Cap on the base-asset accumulation velocity.
+  bolt.common.numeric.v3.Fraction128 velocity_base_max_accumulation_velocity = 3;
+  // pool_alarm_fraction: Pool fraction that raises the alarm; in [0, 1].
+  bolt.common.numeric.v3.Fraction128 pool_alarm_fraction = 4;
+  // hedge_horizon: Horizon over which the inventory is hedged.
+  google.protobuf.Duration hedge_horizon = 5;
+  // skew_deadband: Skew below which no adjustment is applied.
+  bolt.common.numeric.v3.Fraction128 skew_deadband = 6;
+  // skew_hysteresis_width: Hysteresis width around the skew deadband.
+  bolt.common.numeric.v3.Fraction128 skew_hysteresis_width = 7;
+  // clearing_vol_gain_slope: Slope of the volatility gain on clearing.
+  bolt.common.numeric.v3.Fraction128 clearing_vol_gain_slope = 8;
+  // clearing_cap_bps: Cap on clearing widening in bps.
+  bolt.common.numeric.v3.Fraction128 clearing_cap_bps = 9;
+  // clearing_start_bps: Skew in bps at which clearing starts.
+  bolt.common.numeric.v3.Fraction128 clearing_start_bps = 10;
+  // defense_vol_gain_slope: Slope of the volatility gain on defense.
+  bolt.common.numeric.v3.Fraction128 defense_vol_gain_slope = 11;
+  // defense_cap_bps: Cap on defense widening in bps.
+  bolt.common.numeric.v3.Fraction128 defense_cap_bps = 12;
+  // defense_start_bps: Skew in bps at which defense starts.
+  bolt.common.numeric.v3.Fraction128 defense_start_bps = 13;
+  // defense_deadband: Skew below which defense is not applied.
+  bolt.common.numeric.v3.Fraction128 defense_deadband = 14;
+  // defense_hysteresis_width: Hysteresis width around the defense deadband.
+  bolt.common.numeric.v3.Fraction128 defense_hysteresis_width = 15;
+  // defense_time_proximity_weight: Weight of time proximity on defense.
+  bolt.common.numeric.v3.Fraction128 defense_time_proximity_weight = 16;
+  // time_proximity_clearing: Time-proximity clearing parameters; required.
+  TimeProximityClearingConfig time_proximity_clearing = 17;
+  // min_gap_bps: Minimum gap between bid and ask in bps.
+  bolt.common.numeric.v3.Fraction128 min_gap_bps = 18;
+  // max_event_age: Age past which an inventory event is ignored.
+  google.protobuf.Duration max_event_age = 19;
+}
+
+// TimeProximityClearingConfig: Clearing ramp as a hedge event approaches.
+message TimeProximityClearingConfig {
+  // enabled: Whether time-proximity clearing is active.
+  bool enabled = 1;
+  // clearing_cap_bps: Cap on the clearing widening in bps.
+  bolt.common.numeric.v3.Fraction128 clearing_cap_bps = 2;
+  // ramp_start_ratio: Elapsed ratio at which the ramp starts.
+  bolt.common.numeric.v3.Fraction128 ramp_start_ratio = 3;
+  // ramp_full_ratio: Elapsed ratio at which the ramp reaches full strength.
+  bolt.common.numeric.v3.Fraction128 ramp_full_ratio = 4;
+}
+
+// PostingConfig: Posting policy: shape, validity and frequency.
+message PostingConfig {
+  // price_type: Shape of the posted price update(s); required.
+  PostingPriceType price_type = 1;
+  // venues: Ids of the oracles this pair posts to; required, at least one.
+  repeated string venues = 2;
+  // validity: How long a posted price stays valid.
+  google.protobuf.Duration validity = 3;
+  // frequency: Interval between posts; must be nonzero.
+  google.protobuf.Duration frequency = 4;
+  // expiry_mode: Which expiry form each post carries; required.
+  ExpiryMode expiry_mode = 5;
+  // landing_latency_offset: Added to validity for absolute expiries; only used with EXPIRY_MODE_ABSOLUTE_TIMESTAMP.
+  google.protobuf.Duration landing_latency_offset = 6;
+  // proactive_posting: Proactive re-post policy; required.
+  ProactivePostingConfig proactive_posting = 7;
+}
+
+// ProactivePostingConfig: Re-post triggered when the fair price drifts between scheduled posts.
+message ProactivePostingConfig {
+  // enabled: Whether proactive posting is active for the pair.
+  bool enabled = 1;
+  // price_drift_threshold_bps: Drift in bps past which a post fires immediately; must be non-negative.
+  bolt.common.numeric.v3.Fraction128 price_drift_threshold_bps = 2;
+  // high_urgency_above_half_spread_bps: Gap in bps beyond the half-spread for a high-urgency post; not set rates every post normal.
+  optional bolt.common.numeric.v3.Fraction128 high_urgency_above_half_spread_bps = 3;
+}
+
+// CircuitBreakerConfig: Halt conditions enabled for the pair.
+message CircuitBreakerConfig {
+  // stages: Enabled halt conditions; empty disables the breaker. At most one stage per condition kind.
+  repeated CircuitBreakerStage stages = 1;
+}
+
+// CircuitBreakerStage: One halt condition with its switch and recovery profile.
+message CircuitBreakerStage {
+  // enabled: Whether this stage participates in the breaker.
+  bool enabled = 1;
+  // recovery: Recovery profile of this stage; required.
+  RecoveryConfig recovery = 2;
+  // condition: The halt condition this stage evaluates; required.
+  oneof condition {
+    // stale_output: Halt when the pipeline output is too old.
+    StaleOutputCondition stale_output = 3;
+    // min_venues: Halt when too few venues contribute.
+    MinVenuesCondition min_venues = 4;
+    // oracle_jump: Halt on a large or fast oracle price change.
+    OracleJumpCondition oracle_jump = 5;
+    // crisis_sigma: Halt when the combined sigma is too high.
+    CrisisSigmaCondition crisis_sigma = 6;
+    // hedge_drift: Halt when the posted price drifts from the hedge venue mid.
+    HedgeDriftCondition hedge_drift = 7;
+    // directional_jump: Halt on a large net displacement over a window.
+    DirectionalJumpCondition directional_jump = 8;
+    // max_spread: Halt when the posted spread is too wide.
+    MaxSpreadCondition max_spread = 9;
+  }
+}
+
+// RecoveryConfig: Per-stage recovery profile.
+message RecoveryConfig {
+  // cooldown: Wall-clock time to wait before the stage becomes active again.
+  google.protobuf.Duration cooldown = 1;
+  // resume_factor: Half-spread widening on the first tick after resume; must be at least 1.
+  bolt.common.numeric.v3.Fraction128 resume_factor = 2;
+  // resume_half_life: Time for the resume widening to halve; must be nonzero.
+  google.protobuf.Duration resume_half_life = 3;
+}
+
+// StaleOutputCondition: Parameters of the stale_output halt condition.
+message StaleOutputCondition {
+  // max_age: Pipeline output age above which posting halts; must be nonzero.
+  google.protobuf.Duration max_age = 1;
+}
+
+// MinVenuesCondition: Parameters of the min_venues halt condition.
+message MinVenuesCondition {
+  // count: Minimum number of contributing venues.
+  uint32 count = 1;
+}
+
+// OracleJumpCondition: Parameters of the oracle_jump halt condition.
+message OracleJumpCondition {
+  // threshold_bps: Absolute oracle price change in bps above which posting halts; must be positive.
+  bolt.common.numeric.v3.Fraction128 threshold_bps = 1;
+  // threshold_bps_per_sec: Per-second oracle price change rate in bps above which posting halts; must be positive.
+  bolt.common.numeric.v3.Fraction128 threshold_bps_per_sec = 2;
+}
+
+// CrisisSigmaCondition: Parameters of the crisis_sigma halt condition.
+message CrisisSigmaCondition {
+  // threshold_bps: Combined sigma in bps above which posting halts; must be positive.
+  bolt.common.numeric.v3.Fraction128 threshold_bps = 1;
+}
+
+// HedgeDriftCondition: Parameters of the hedge_drift halt condition.
+message HedgeDriftCondition {
+  // threshold_bps: Drift in bps from the hedge venue mid above which posting halts; must be positive.
+  bolt.common.numeric.v3.Fraction128 threshold_bps = 1;
+  // threshold_bps_per_sec: Per-second drift rate in bps above which posting halts; must be positive.
+  bolt.common.numeric.v3.Fraction128 threshold_bps_per_sec = 2;
+}
+
+// DirectionalJumpCondition: Parameters of the directional_jump halt condition.
+message DirectionalJumpCondition {
+  // lookback: Window over which net displacement is measured; must be nonzero.
+  google.protobuf.Duration lookback = 1;
+  // threshold_bps: Net displacement in bps over the window above which posting halts; must be positive.
+  bolt.common.numeric.v3.Fraction128 threshold_bps = 2;
+}
+
+// MaxSpreadCondition: Parameters of the max_spread halt condition.
+message MaxSpreadCondition {
+  // threshold_bps: Posted full spread in bps above which posting halts; must be positive.
+  bolt.common.numeric.v3.Fraction128 threshold_bps = 1;
+}
