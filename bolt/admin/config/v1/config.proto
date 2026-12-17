@@ -13,10 +13,18 @@ service ConfigService {
 // GetKnobsRequest: Request for every editable knob.
 message GetKnobsRequest {}
 
+// Knob: An editable knob and the type its value is written in.
+message Knob {
+  // key: Knob id.
+  string key = 1;
+  // type: Value type name.
+  string type = 2;
+}
+
 // GetKnobsResponse: Every editable knob.
 message GetKnobsResponse {
-  // knobs: Knob id to its value type name.
-  map<string, string> knobs = 1;
+  // knobs: Editable knobs.
+  repeated Knob knobs = 1;
 }
 
 // PairKnobs: New knob values for one pair.
