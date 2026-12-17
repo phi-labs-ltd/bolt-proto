@@ -18,4 +18,6 @@ enum Partner {
   PARTNER_CETUS = 5;
   // Rialto partner integration
   PARTNER_RIALTO = 6;
+  // KyberSwap partner integration
+  PARTNER_KYBERSWAP = 7;
 }
