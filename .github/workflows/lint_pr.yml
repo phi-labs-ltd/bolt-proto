@@ -1,0 +1,22 @@
+name: Confirm Bolt PR standards
+
+on:
+  pull_request_target:
+    types:
+      - opened
+      - edited
+      - synchronize
+  schedule:
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+jobs:
+  confirm-bolt-pr-standards:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: phi-labs-ltd/bolt-rust-sdk/.github/actions/confirm-bolt-pr-standards@main
