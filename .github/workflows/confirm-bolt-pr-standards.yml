@@ -1,4 +1,4 @@
-name: Close inactive PRs
+name: Confirm Bolt PR standards
 
 on:
   schedule:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  close-prs:
+  confirm-bolt-pr-standards:
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -14,5 +14,3 @@ jobs:
       pull-requests: write
     steps:
       - uses: phi-labs-ltd/bolt-rust-sdk/.github/actions/confirm-bolt-pr-standards@main
-        with:
-          mode: stale
