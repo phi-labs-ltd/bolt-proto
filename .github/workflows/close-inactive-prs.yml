@@ -7,8 +7,12 @@ on:
 
 jobs:
   close-prs:
+    runs-on: ubuntu-latest
     permissions:
       actions: write
       issues: write
       pull-requests: write
-    uses: phi-labs-ltd/bolt-rust-sdk/.github/workflows/close-inactive-prs.yml@main
+    steps:
+      - uses: phi-labs-ltd/bolt-rust-sdk/.github/actions/confirm-bolt-pr-standards@main
+        with:
+          mode: stale
